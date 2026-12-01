@@ -828,7 +828,7 @@ export function insertPunctuation(el, punct, btn) {
     capitalizeNext = true;
     lowercaseNext = false;
   } else if (punct === '.') {
-    ins = el.nodeName === 'TEXTAREA' ? '.\n' : '. ';
+    ins = '. ';
     capitalizeNext = true;
     lowercaseNext = false;
   } else if (punct === ',') {
