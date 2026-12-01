@@ -457,8 +457,8 @@ export function applySpokenPunct(txt) {
   s = s.replace(/\s+([.,;:!?])/g, '$1');
   // După virgulă în interiorul textului, următorul cuvânt rămâne cu literă mică
   s = s.replace(/,\s+([A-ZĂÎÂȘȚ])(?=[a-zăîâșț])/g, (_, ch) => ', ' + ch.toLowerCase());
-  // După punct (.), semn de întrebare (?) sau exclamare (!), trecem pe alineat nou
-  s = s.replace(/([.!?])\s+(?=[^\s\n])/g, '$1\n');
+  // După ? sau !, alineat nou. Punctul rămâne în aceeași frază.
+  s = s.replace(/([!?])\s+(?=[^\s\n])/g, '$1\n');
   s = s.replace(/([,;:])(?!\s|$|\n)/g, '$1 ');
   return s.replace(/[ \t]+\n/g, '\n').replace(/\n[ \t]+/g, '\n');
 }
@@ -501,32 +501,7 @@ function isPrefixPhrase(base, incoming) {
   return !!i && (b === i || b.startsWith(i + ' '));
 }
 
-function schedulePauseNewline(el, st) {
-  clearTimeout(pauseTimer);
-  if (!el || el.nodeName !== 'TEXTAREA') return;
-  pauseTimer = setTimeout(() => {
-    if (!rec || !el || !el.isConnected) return;
-    const pos = el.selectionStart ?? el.value.length;
-    const before = el.value.slice(0, pos);
-    if (!before.trim() || /\n\s*$/.test(before)) return;
-    const after = el.value.slice(pos);
-    let prefix = before.replace(/[ \t]+$/, '');
-    if (!/[.!?]$/.test(prefix)) prefix += '.';
-    prefix += '\n';
-    st.applying = true;
-    el.value = prefix + after;
-    const newPos = prefix.length;
-    try { el.setSelectionRange(newPos, newPos); } catch {}
-    el.dispatchEvent(new Event('input', { bubbles: true }));
-    st.applying = false;
-    st.start = newPos;
-    st.after = after;
-    st.lastChunk = '';
-    capitalizeNext = true;
-    lowercaseNext = false;
-    revealDictCaret(el);
-  }, 1900);
-}
+function schedulePauseNewline() { clearTimeout(pauseTimer); }
 
 function bindDictationField(el) {
   const st = { el, start: 0, after: '', applying: false, lastChunk: '' };
@@ -569,7 +544,7 @@ function bindDictationField(el) {
       if (commit) capitalizeNext = false;
     }
     // Dacă bucata dictată se termină cu punct, trecem automat pe alineat nou
-    if (commit && /[.!?]$/.test(use) && el.nodeName === 'TEXTAREA') {
+    if (commit && /[!?]$/.test(use) && el.nodeName === 'TEXTAREA') {
       use = use + '\n';
       capitalizeNext = true;
     }
